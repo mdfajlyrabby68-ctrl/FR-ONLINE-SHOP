@@ -88,4 +88,52 @@ const view=()=>{document.body.classList.toggle('shop',location.hash=='#shop');sc
 onhashchange=()=>{admin();view()};show();admin();view();
 const zoom=document.createElement('dialog');zoom.style.cssText='width:100%;height:100%;max-width:100%;max-height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000';zoom.innerHTML='<img alt="বড় ছবি" style="width:100%;height:100%;object-fit:contain"><button aria-label="বন্ধ করুন" style="position:absolute;top:12px;right:12px;width:auto;margin:0">✕</button>';document.body.append(zoom);zoom.onclick=()=>zoom.close();
 document.addEventListener('click',ev=>{const g=ev.target.closest('.ph img,.ban img');if(g){zoom.querySelector('img').src=g.src;zoom.showModal()}});
-</script></body></html>
+</script><script id="frJs">
+(function(){
+var old=document.getElementById('frA'); if(old)old.remove();
+var w=document.createElement('div'); w.id='frA';
+w.innerHTML='<style>#frB{position:fixed;right:14px;bottom:90px;z-index:999;width:58px;height:58px;border-radius:50%;border:0;background:#ff5330;color:#fff;font:bold 17px sans-serif;box-shadow:0 4px 12px #0005}#frP{position:fixed;left:12px;right:12px;bottom:158px;z-index:999;max-width:420px;margin:auto;background:#fff;color:#222;border-radius:14px;padding:12px;box-shadow:0 4px 20px #0006;font-size:15px}#frP[hidden]{display:none}#frT{white-space:pre-line;max-height:35vh;overflow:auto;margin:8px 0}#frP button{padding:8px 12px;border:0;border-radius:8px;background:#ff5330;color:#fff}#frI{width:100%;box-sizing:border-box;padding:8px;margin-top:8px;border:1px solid #ccc;border-radius:8px}</style><div id="frP" hidden><b>FR অ্যাসিস্ট্যান্ট</b> <button id="frX" style="float:right">✕</button><div id="frT">আসসালামু আলাইকুম। কোন পণ্য দেখতে চান? যেমন: শাল, টুপি, ঘড়ি, টি-শার্ট</div><button id="frM">🎤 বলুন</button><input id="frI" placeholder="অথবা লিখে Enter চাপুন"></div><button id="frB">FR 🎤</button>';
+document.body.appendChild(w);
+var $=function(i){return document.getElementById(i)};
+var types=[['শাল',/শাল|চাদর|shawl|shal/],['ক্যাপ',/ক্যাপ|টুপি|cap|tupi/],['ঘড়ি',/ঘড়ি|ঘড়ী|watch|ghori/],['শার্ট',/শার্ট|সার্ট|গেঞ্জি|shirt/]];
+function say(t){$('frT').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='bn-BD';speechSynthesis.speak(u)}}
+function show(n){location.hash='shop';setTimeout(function(){var a=[].find.call(document.querySelectorAll('#list article'),function(e){return e.textContent.indexOf(n)>-1});if(a){a.scrollIntoView({behavior:'smooth',block:'start'})}},400)}
+function ask(q){
+ q=q.toLowerCase().normalize('NFC');
+ var all=window.D.products.filter(function(p){return p.name});
+ var t=types.filter(function(x){return x[1].test(q)});
+ var f=t.length?all.filter(function(p){return t.some(function(x){return p.name.normalize('NFC').indexOf(x[0].normalize('NFC'))>-1})}):[];
+ if(/হাফ|half/.test(q))f=(f.length?f:all).filter(function(p){return p.name.indexOf('হাফ')>-1});
+ else if(/ফুল|লম্বা|full/.test(q))f=(f.length?f:all).filter(function(p){return p.name.indexOf('ফুল')>-1});
+ if(!f.length){say((/সব|কি কি|কী কী|all|প্রডাক্ট|পণ্য/.test(q)?'':'দুঃখিত, বুঝতে পারিনি বা এই পণ্যটি নেই। ')+'আমাদের পণ্য:\n'+all.map(function(p){return p.name+', '+p.price+' টাকা'}).join('\n'));return}
+ show(f[0].name);
+ say(f.map(function(p){return p.name+'\nদাম '+p.price+' টাকা'+(p.free?', ডেলিভারি ফ্রি':'')+(f.length==1?'\n'+(p.text||''):'')}).join('\n\n'));
+}
+window.frAsk=ask;
+var G='আসসালামু আলাইকুম। FR Online Shop থেকে আপনাকে স্বাগতম, স্যার বা ম্যাম। বলুন, আপনাকে কীভাবে সাহায্য করতে পারি?';
+var timer;
+function stop(){clearTimeout(timer);if(window.speechSynthesis)speechSynthesis.cancel()}
+function greet(){
+ stop();$('frT').textContent=G;
+ var done=false;function listen(){if(done)return;done=true;clearTimeout(timer);if(!$('frP').hidden)$('frM').click()}
+ if(!window.speechSynthesis){timer=setTimeout(listen,1500);return}
+ var u=new SpeechSynthesisUtterance(G);u.lang='bn-BD';u.onend=listen;u.onerror=listen;
+ speechSynthesis.speak(u);timer=setTimeout(listen,12000);
+}
+$('frB').onclick=function(){$('frP').hidden=!$('frP').hidden;if($('frP').hidden)stop();else greet()};
+$('frX').onclick=function(){$('frP').hidden=true;stop()};
+$('frI').onkeydown=function(e){if(e.key=='Enter'&&this.value){ask(this.value);this.value=''}};
+$('frM').onclick=function(){
+ var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){$('frT').textContent='এই ব্রাউজারে ভয়েস চলে না। Chrome-এ খুলুন অথবা লিখে জানান।';return}
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ clearTimeout(timer);var r=new R();r.lang='bn-BD';$('frT').textContent='শুনছি... বলুন';
+ var got=false;
+ r.onresult=function(e){got=true;ask(e.results[0][0].transcript)};
+ r.onerror=function(e){got=true;$('frT').textContent=e.error=='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':'শুনতে পাইনি, আবার চেষ্টা করুন।'};
+ r.onend=function(){if(!got)$('frT').textContent='শুনতে পাইনি, আবার চেষ্টা করুন।'};
+ r.start();
+};
+})();
+</script>
+</body></html>
